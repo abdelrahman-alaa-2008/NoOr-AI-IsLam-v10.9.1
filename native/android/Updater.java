@@ -19,7 +19,6 @@ import android.webkit.WebView;
 
 import androidx.core.content.FileProvider;
 
-import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -39,10 +38,10 @@ import java.util.zip.ZipFile;
 /** تنزيل APK التحديث بأقصى سرعة ممكنة والتحقق من سلامته ثم فتح شاشة التثبيت. */
 final class Updater {
     private static final AtomicBoolean BUSY = new AtomicBoolean(false);
-    private static final int BUFFER_SIZE = 262144; // 256 KB لأقصى سرعة تحميل
-    private static final int CONNECT_TIMEOUT_MS = 20000;
+    private static final int BUFFER_SIZE = 524288; // 512 KB لتقليل نداءات القراءة/الكتابة
+    private static final int CONNECT_TIMEOUT_MS = 15000;
     private static final int READ_TIMEOUT_MS = 180000;
-    private static final long STALL_TIMEOUT_MS = 90000L;
+    private static final long STALL_TIMEOUT_MS = 60000L;
     private static final int MAX_DOWNLOAD_ATTEMPTS = 5;
 
     private Updater() {}
@@ -82,16 +81,14 @@ final class Updater {
                 }
                 deleteIfExists(out);
 
-                String resolvedUrl = url.trim();
+                String resolvedUrl = resolveFinalUrl(url.trim());
                 boolean downloadedOk = false;
 
                 for (int attempt = 1; attempt <= MAX_DOWNLOAD_ATTEMPTS; attempt++) {
                     try {
                         if (attempt > 1) {
-                            if (attempt == 2) {
-                                resolvedUrl = resolveFinalUrl(url.trim());
-                            }
-                            Thread.sleep(Math.min(5000L, 800L * attempt));
+                            resolvedUrl = resolveFinalUrl(url.trim());
+                            Thread.sleep(Math.min(3000L, 500L * attempt));
                         }
                         downloadResumable(a, resolvedUrl, tempOut);
                         if (isValidApkStructure(tempOut) && matchesPackageIfReadable(a, tempOut)) {
@@ -207,7 +204,7 @@ final class Updater {
         PackageInstaller.Session session = null;
         try {
             session = pi.openSession(sessionId);
-            try (InputStream in = new BufferedInputStream(new FileInputStream(apk), BUFFER_SIZE);
+            try (InputStream in = new FileInputStream(apk);
                  OutputStream os = new BufferedOutputStream(session.openWrite("noor-update.apk", 0, apk.length()), BUFFER_SIZE)) {
                 byte[] buf = new byte[BUFFER_SIZE];
                 int n;
@@ -271,7 +268,7 @@ final class Updater {
                     c.setInstanceFollowRedirects(false);
                     c.setRequestMethod("GET");
                     c.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                    c.setReadTimeout(15000);
+                    c.setReadTimeout(10000);
                     c.setRequestProperty("Range", "bytes=0-0");
                     int code = c.getResponseCode();
                     if (code >= 300 && code < 400) {
@@ -331,7 +328,7 @@ final class Updater {
             int lastPct = -1;
             long lastProgressAt = SystemClock.elapsedRealtime();
 
-            try (InputStream in = new BufferedInputStream(c.getInputStream(), BUFFER_SIZE);
+            try (InputStream in = c.getInputStream();
                  OutputStream os = new BufferedOutputStream(new FileOutputStream(out, append), BUFFER_SIZE)) {
                 byte[] buf = new byte[BUFFER_SIZE];
                 int n;
@@ -397,7 +394,7 @@ final class Updater {
             } catch (Throwable ignored) {}
         }
         if (src.renameTo(dst)) return true;
-        try (InputStream in = new BufferedInputStream(new FileInputStream(src), BUFFER_SIZE);
+        try (InputStream in = new FileInputStream(src);
              OutputStream out = new BufferedOutputStream(new FileOutputStream(dst), BUFFER_SIZE)) {
             byte[] buf = new byte[BUFFER_SIZE];
             int n;
