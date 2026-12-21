@@ -167,7 +167,6 @@ jobs:
           name: windows-dist
           path: dist/*.exe
 
-  # 10.9.3: نشر الأندرويد (APK) فور نجاحه — لا ينتظر iOS ولا Windows، فلا يتعطل الإصدار لو تأخر أحدهما أو علق.
   release:
     if: ${{ !cancelled() && needs.android.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
     needs: [android]
@@ -192,7 +191,6 @@ jobs:
             gh release create "$RELEASE_TAG" out/* -R "$REPO" --title "$RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes
           fi
 
-  # يُضاف iOS/Windows إلى نفس الـ Release متى انتهيا (إن نجحا)، دون أن يعطّلا شيئاً.
   release-extras:
     if: ${{ !cancelled() && needs.release.result == 'success' && (needs.ios.result == 'success' || needs.windows.result == 'success') }}
     needs: [release, ios, windows]
