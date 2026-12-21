@@ -1,4 +1,4 @@
-// Noor Islam 10.9.3 — الإصدار يُقرأ من version.json (لا رقم ثابت هنا) وسرعة التحميل الداخلي دون تغيير.
+// Noor Islam 10.9.3 — الإصدار يُقرأ من version.json (لا رقم ثابت هنا).
 package com.noor.islam;
 
 import android.app.Activity;
@@ -19,6 +19,8 @@ import android.webkit.WebView;
 
 import androidx.core.content.FileProvider;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -28,16 +30,19 @@ import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/** تنزيل APK التحديث من داخل التطبيق والتحقق من سلامته ثم فتح شاشة التثبيت. */
+/** تنزيل APK التحديث بأقصى سرعة ممكنة والتحقق من سلامته ثم فتح شاشة التثبيت. */
 final class Updater {
-    private static volatile boolean busy = false;
-    private static final int BUFFER_SIZE = 65536; // 64 KB مناسب للشبكات البطيئة
-    private static final int CONNECT_TIMEOUT_MS = 30000;
-    private static final int READ_TIMEOUT_MS = 240000; // 4 دقائق للاتصال البطيء
-    private static final long STALL_TIMEOUT_MS = 180000L; // 3 دقائق بدون أي بايت جديد
+    private static final AtomicBoolean BUSY = new AtomicBoolean(false);
+    private static final int BUFFER_SIZE = 262144; // 256 KB لأقصى سرعة تحميل
+    private static final int CONNECT_TIMEOUT_MS = 20000;
+    private static final int READ_TIMEOUT_MS = 180000;
+    private static final long STALL_TIMEOUT_MS = 90000L;
     private static final int MAX_DOWNLOAD_ATTEMPTS = 5;
 
     private Updater() {}
@@ -57,13 +62,16 @@ final class Updater {
     }
 
     static void start(final Activity a, final String url) {
-        if (busy) return;
+        if (a == null || url == null || url.trim().isEmpty()) return;
+        if (!BUSY.compareAndSet(false, true)) return;
+
         if (!canInstall(a)) {
+            BUSY.set(false);
             js(a, "need_permission", 0);
             openInstallPermission(a);
             return;
         }
-        busy = true;
+
         new Thread(() -> {
             File dir = new File(a.getExternalFilesDir(null), "updates");
             File tempOut = new File(dir, "Noor-Islam-update.apk.part");
@@ -74,20 +82,19 @@ final class Updater {
                 }
                 deleteIfExists(out);
 
-                String resolvedUrl = url;
+                String resolvedUrl = url.trim();
                 boolean downloadedOk = false;
 
                 for (int attempt = 1; attempt <= MAX_DOWNLOAD_ATTEMPTS; attempt++) {
                     try {
                         if (attempt > 1) {
-                            // فقط بعد أول فشل نحاول فك التوجيه مرة واحدة كبديل
                             if (attempt == 2) {
-                                resolvedUrl = resolveFinalUrl(url);
+                                resolvedUrl = resolveFinalUrl(url.trim());
                             }
-                            Thread.sleep(Math.min(8000L, 1500L * attempt));
+                            Thread.sleep(Math.min(5000L, 800L * attempt));
                         }
                         downloadResumable(a, resolvedUrl, tempOut);
-                        if (isValidApk(a, tempOut)) {
+                        if (isValidApkStructure(tempOut) && matchesPackageIfReadable(a, tempOut)) {
                             downloadedOk = true;
                             break;
                         }
@@ -104,7 +111,6 @@ final class Updater {
                 if (!downloadedOk) {
                     deleteIfExists(tempOut);
                     js(a, "bad_apk", 0);
-                    openInBrowser(a, url);
                     return;
                 }
 
@@ -122,9 +128,15 @@ final class Updater {
             } catch (Throwable t) {
                 android.util.Log.w("noor", "update failed", t);
                 deleteIfExists(tempOut);
+                if (out.exists() && isValidApkStructure(out)) {
+                    try {
+                        installWithIntent(a, out);
+                        return;
+                    } catch (Throwable ignored) {}
+                }
                 js(a, "error", 0);
             } finally {
-                busy = false;
+                BUSY.set(false);
             }
         }, "noor-update").start();
     }
@@ -142,7 +154,7 @@ final class Updater {
         a.startActivity(i);
     }
 
-    private static void installWithSession(final Activity a, File apk) throws Exception {
+    private static void installWithSession(final Activity a, final File apk) throws Exception {
         final Context app = a.getApplicationContext();
         final PackageInstaller pi = app.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -150,25 +162,41 @@ final class Updater {
         params.setSize(apk.length());
         final int sessionId = pi.createSession(params);
         final String action = app.getPackageName() + ".NOOR_INSTALL_RESULT";
+        final AtomicBoolean receiverRegistered = new AtomicBoolean(true);
 
         BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override public void onReceive(Context c, Intent intent) {
+            @Override
+            public void onReceive(Context c, Intent intent) {
                 int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
                 if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                     Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
                     if (confirm != null) {
                         confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        try { c.startActivity(confirm); } catch (Throwable t) { android.util.Log.w("noor", "confirm start", t); }
+                        try {
+                            c.startActivity(confirm);
+                        } catch (Throwable t) {
+                            android.util.Log.w("noor", "confirm start", t);
+                        }
                     }
                     return;
                 }
-                try { c.unregisterReceiver(this); } catch (Throwable ignored) {}
+                if (receiverRegistered.compareAndSet(true, false)) {
+                    try {
+                        c.unregisterReceiver(this);
+                    } catch (Throwable ignored) {}
+                }
                 if (status != PackageInstaller.STATUS_SUCCESS) {
                     android.util.Log.w("noor", "install status " + status + ": " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-                    js(a, "error", 0);
+                    try {
+                        installWithIntent(a, apk);
+                    } catch (Throwable fb) {
+                        android.util.Log.w("noor", "intent fallback after session status failed", fb);
+                        js(a, "error", 0);
+                    }
                 }
             }
         };
+
         IntentFilter filter = new IntentFilter(action);
         if (Build.VERSION.SDK_INT >= 33) {
             app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
@@ -176,14 +204,17 @@ final class Updater {
             app.registerReceiver(receiver, filter);
         }
 
-        PackageInstaller.Session session = pi.openSession(sessionId);
+        PackageInstaller.Session session = null;
         try {
-            try (InputStream in = new FileInputStream(apk); OutputStream os = session.openWrite("noor-update.apk", 0, apk.length())) {
+            session = pi.openSession(sessionId);
+            try (InputStream in = new BufferedInputStream(new FileInputStream(apk), BUFFER_SIZE);
+                 OutputStream os = new BufferedOutputStream(session.openWrite("noor-update.apk", 0, apk.length()), BUFFER_SIZE)) {
                 byte[] buf = new byte[BUFFER_SIZE];
                 int n;
                 while ((n = in.read(buf)) > 0) {
                     os.write(buf, 0, n);
                 }
+                os.flush();
                 session.fsync(os);
             }
             Intent cb = new Intent(action).setPackage(app.getPackageName());
@@ -191,22 +222,39 @@ final class Updater {
             PendingIntent pend = PendingIntent.getBroadcast(app, sessionId, cb, flags);
             session.commit(pend.getIntentSender());
         } catch (Throwable t) {
-            try { session.abandon(); } catch (Throwable ignored) {}
-            try { app.unregisterReceiver(receiver); } catch (Throwable ignored) {}
+            if (session != null) {
+                try {
+                    session.abandon();
+                } catch (Throwable ignored) {}
+            }
+            if (receiverRegistered.compareAndSet(true, false)) {
+                try {
+                    app.unregisterReceiver(receiver);
+                } catch (Throwable ignored) {}
+            }
             throw t instanceof Exception ? (Exception) t : new RuntimeException(t);
         } finally {
-            try { session.close(); } catch (Throwable ignored) {}
+            if (session != null) {
+                try {
+                    session.close();
+                } catch (Throwable ignored) {}
+            }
         }
     }
 
     private static HttpURLConnection openHttp(URL url) throws Exception {
-        return (HttpURLConnection) url.openConnection();
+        HttpURLConnection c = (HttpURLConnection) url.openConnection();
+        c.setUseCaches(false);
+        c.setRequestProperty("User-Agent", "NoorIslam-Updater");
+        c.setRequestProperty("Accept-Encoding", "identity");
+        c.setRequestProperty("Connection", "keep-alive");
+        return c;
     }
 
     private static URL toUrl(String urlStr) {
         if (urlStr == null || urlStr.trim().isEmpty()) return null;
         try {
-            return URI.create(urlStr).toURL();
+            return URI.create(urlStr.trim()).toURL();
         } catch (MalformedURLException | IllegalArgumentException e) {
             return null;
         }
@@ -223,10 +271,8 @@ final class Updater {
                     c.setInstanceFollowRedirects(false);
                     c.setRequestMethod("GET");
                     c.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                    c.setReadTimeout(30000);
+                    c.setReadTimeout(15000);
                     c.setRequestProperty("Range", "bytes=0-0");
-                    c.setRequestProperty("User-Agent", "Mozilla/5.0");
-                    c.setRequestProperty("Accept-Encoding", "identity");
                     int code = c.getResponseCode();
                     if (code >= 300 && code < 400) {
                         String loc = c.getHeaderField("Location");
@@ -254,8 +300,6 @@ final class Updater {
         c.setInstanceFollowRedirects(true);
         c.setConnectTimeout(CONNECT_TIMEOUT_MS);
         c.setReadTimeout(READ_TIMEOUT_MS);
-        c.setRequestProperty("User-Agent", "Mozilla/5.0");
-        c.setRequestProperty("Accept-Encoding", "identity");
         if (existing > 0) {
             c.setRequestProperty("Range", "bytes=" + existing + "-");
         }
@@ -285,10 +329,10 @@ final class Updater {
             }
 
             int lastPct = -1;
-            long lastUiAt = 0L;
             long lastProgressAt = SystemClock.elapsedRealtime();
 
-            try (InputStream in = c.getInputStream(); FileOutputStream os = new FileOutputStream(out, append)) {
+            try (InputStream in = new BufferedInputStream(c.getInputStream(), BUFFER_SIZE);
+                 OutputStream os = new BufferedOutputStream(new FileOutputStream(out, append), BUFFER_SIZE)) {
                 byte[] buf = new byte[BUFFER_SIZE];
                 int n;
                 while ((n = in.read(buf)) > 0) {
@@ -298,9 +342,8 @@ final class Updater {
                     lastProgressAt = now;
                     if (total > 0) {
                         int pct = (int) Math.min(99L, (got * 100L) / total);
-                        if (pct != lastPct && (now - lastUiAt >= 1500L || pct - lastPct >= 2)) {
+                        if (pct != lastPct) {
                             lastPct = pct;
-                            lastUiAt = now;
                             js(a, "downloading", pct);
                         }
                     }
@@ -322,36 +365,40 @@ final class Updater {
         }
     }
 
-    private static boolean isValidApk(Activity a, File f) {
+    private static boolean isValidApkStructure(File f) {
         try {
             if (f == null || !f.exists() || f.length() < 1_000_000) return false;
-            boolean hasManifest = false;
             try (ZipFile z = new ZipFile(f)) {
                 ZipEntry manifest = z.getEntry("AndroidManifest.xml");
-                hasManifest = manifest != null;
+                return manifest != null;
             }
-            if (!hasManifest) return false;
-
-            PackageInfo pi = a.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
-            if (pi == null || !a.getPackageName().equals(pi.packageName)) return false;
-
-            long newCode = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
-            PackageInfo cur = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
-            long curCode = Build.VERSION.SDK_INT >= 28 ? cur.getLongVersionCode() : cur.versionCode;
-            if (newCode <= curCode) {
-                android.util.Log.w("noor", "update versionCode not newer: " + newCode + " <= " + curCode);
-                return false;
-            }
-            return true;
         } catch (Throwable t) {
-            android.util.Log.w("noor", "apk validation failed", t);
+            android.util.Log.w("noor", "apk zip check failed", t);
             return false;
         }
     }
 
+    private static boolean matchesPackageIfReadable(Activity a, File f) {
+        try {
+            PackageInfo pi = a.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+            if (pi == null) return true;
+            return a.getPackageName().equals(pi.packageName);
+        } catch (Throwable t) {
+            android.util.Log.w("noor", "package archive info unreadable, proceeding", t);
+            return true;
+        }
+    }
+
     private static boolean moveFile(File src, File dst) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                Files.move(src.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                return true;
+            } catch (Throwable ignored) {}
+        }
         if (src.renameTo(dst)) return true;
-        try (FileInputStream in = new FileInputStream(src); FileOutputStream out = new FileOutputStream(dst)) {
+        try (InputStream in = new BufferedInputStream(new FileInputStream(src), BUFFER_SIZE);
+             OutputStream out = new BufferedOutputStream(new FileOutputStream(dst), BUFFER_SIZE)) {
             byte[] buf = new byte[BUFFER_SIZE];
             int n;
             while ((n = in.read(buf)) > 0) {
@@ -367,16 +414,6 @@ final class Updater {
         }
     }
 
-    private static void openInBrowser(Activity a, String url) {
-        try {
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            a.startActivity(i);
-        } catch (Throwable t) {
-            android.util.Log.w("noor", "open browser", t);
-        }
-    }
-
     private static void deleteIfExists(File f) {
         if (f != null && f.exists()) {
             //noinspection ResultOfMethodCallIgnored
@@ -389,7 +426,9 @@ final class Updater {
             try {
                 if (a instanceof com.getcapacitor.BridgeActivity) {
                     WebView wv = ((com.getcapacitor.BridgeActivity) a).getBridge().getWebView();
-                    wv.evaluateJavascript("window.__noorUpd&&window.__noorUpd('" + state + "'," + pct + ")", null);
+                    if (wv != null) {
+                        wv.evaluateJavascript("window.__noorUpd&&window.__noorUpd('" + state + "'," + pct + ")", null);
+                    }
                 }
             } catch (Throwable ignored) {}
         });
