@@ -60,8 +60,8 @@ if (block && x.includes('</manifest>')) {
   x = x.replace('</manifest>', `${block}\n</manifest>`);
 }
 
-if (x.includes('<application') && !x.includes('android:largeHeap="true"')) {
-  x = x.replace('<application', '<application android:largeHeap="true"');
+if (/<application(?=\s|>)/.test(x) && !x.includes('android:largeHeap="true"')) {
+  x = x.replace(/<application(?=\s|>)/, '<application android:largeHeap="true"');
 }
 
 fs.writeFileSync(mf, x);
