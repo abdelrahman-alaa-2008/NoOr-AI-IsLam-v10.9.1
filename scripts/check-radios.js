@@ -1,5 +1,5 @@
 // يفحص روابط البث الإذاعي فعلياً (GET بنطاق صغير) ويكتب جدولاً في ملخص GitHub Actions.
-// STRICT=1 => تفشل الخطوة إذا كانت هناك إذاعة بلا أي مصدر حي. (10.9.2: يقرأ القائمة الجديدة QRP_STREAMS + sq:* من www/index.html)
+// STRICT=1 => تفشل الخطوة إذا كانت هناك إذاعة بلا أي مصدر حي. (10.9.3: يقرأ القائمة الجديدة QRP_STREAMS + sq:* من www/index.html)
 const fs = require('fs');
 const html = fs.readFileSync('www/index.html', 'utf8');
 const stations = new Map();

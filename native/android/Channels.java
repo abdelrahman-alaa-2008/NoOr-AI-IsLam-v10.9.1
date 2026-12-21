@@ -17,7 +17,7 @@ final class Channels {
     static void ensure(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        // 10.9.2: قنوات v2 بأهمية عالية (القنوات القديمة بأهمية افتراضية يحتفظ النظام بإعدادها فتُحذف)
+        // 10.9.3: قنوات v2 بأهمية عالية (القنوات القديمة بأهمية افتراضية يحتفظ النظام بإعدادها فتُحذف)
         for (String old : new String[]{"noor_adhan", "noor_pre", "noor_salawat", "noor_fallback"}) { try { nm.deleteNotificationChannel(old); } catch (Exception ignored) {} }
         make(nm, ADHAN, "الأذان", "إشعار وقت الأذان وتشغيل صوته", true);
         make(nm, PRE, "التذكير قبل الأذان", "تنبيه قبل موعد الأذان بعشر دقائق", false);

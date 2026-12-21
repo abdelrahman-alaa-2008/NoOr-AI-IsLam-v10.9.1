@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""نور الإسلام 10.9.2 — يولّد الأيقونة الدائرية الرسمية بكل المقاسات (Web / Android / iOS / Windows) من assets/source-icon.png
+"""نور الإسلام 10.9.3 — يولّد الأيقونة الدائرية الرسمية بكل المقاسات (Web / Android / iOS / Windows) من assets/source-icon.png
 القاعدة: لا حواف بيضاء ولا زوايا — الشفافية للمنصات الدائرية، ولون زمردي مصمت (بدل الأبيض) للمنصات التي تفرض مربعاً."""
 import os, json
 import numpy as np

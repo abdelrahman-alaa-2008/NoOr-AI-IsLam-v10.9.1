@@ -1,5 +1,5 @@
 /* نور الإسلام — عامل الخدمة v36: عمل بدون إنترنت + إشعارات + قابلية التثبيت */
-const VER='noor-v10.9.2-100902-r16';
+const VER='noor-v10.9.3-100903-r1';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-192x192.png','./icon-512x512.png','./apple-touch-icon.png','./favicon-32x32.png','./icon-maskable-512.png','./favicon.ico','./version.json','./assets/audio/004017.mp3','./assets/img/nv-banner.webp','./assets/img/nv-mosque.webp','./assets/img/nv-dome.webp','./assets/audio/ayah_audio.mp3'];
 const API_HOSTS=['api.alquran.cloud','www.mp3quran.net','api.aladhan.com','api.quran.com'];
 const IMG_HOSTS=['upload.wikimedia.org','commons.wikimedia.org'];
@@ -20,7 +20,7 @@ self.addEventListener('install',e=>{
 
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{
-    // 10.9.2: ننقل الملفات الصوتية المخزنة من الكاشات القديمة إلى الكاش الجديد قبل حذفها (لا تُفقد التلاوات/الأذان أوفلاين). localStorage لا يُمسّ.
+    // 10.9.3: ننقل الملفات الصوتية المخزنة من الكاشات القديمة إلى الكاش الجديد قبل حذفها (لا تُفقد التلاوات/الأذان أوفلاين). localStorage لا يُمسّ.
     const nc=await caches.open(VER);
     for(const k of await caches.keys()){
       if(k===VER||k==='noor-tafsir'||k==='transformers-cache'||k==='noor-asr-lib')continue;

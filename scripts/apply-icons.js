@@ -1,4 +1,4 @@
-// نور الإسلام 10.9.2 — يطبّق أيقونات أندرويد الرسمية (عادية + متكيّفة بكل الكثافات) بعد cap add / capacitor-assets
+// نور الإسلام 10.9.3 — يطبّق أيقونات أندرويد الرسمية (عادية + متكيّفة بكل الكثافات) بعد cap add / capacitor-assets
 const fs = require('fs');
 const path = require('path');
 const SRC = 'native/android-res';

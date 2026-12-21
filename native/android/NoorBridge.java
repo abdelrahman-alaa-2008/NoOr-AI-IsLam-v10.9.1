@@ -258,7 +258,7 @@ public class NoorBridge {
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(30000);
                 c.setInstanceFollowRedirects(true);
-                c.setRequestProperty("User-Agent", "NoorIslam/10.9.2");
+                c.setRequestProperty("User-Agent", "NoorIslam/10.9.3");
                 if (c.getResponseCode() / 100 != 2) throw new java.io.IOException("http " + c.getResponseCode());
                 long total = c.getContentLengthLong();
                 InputStream in = new java.io.BufferedInputStream(c.getInputStream(), 65536);
