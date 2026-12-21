@@ -5,24 +5,36 @@
   "dir": "rtl",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0a1932",
-  "theme_color": "#064e3b",
+  "background_color": "#052216",
+  "theme_color": "#06130f",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "icon-192x192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "favicon.ico",
+      "sizes": "16x16 32x32 48x48",
+      "type": "image/x-icon"
     }
   ],
   "id": "./",
@@ -33,5 +45,6 @@
     "education"
   ],
   "description": "منصة نور الإسلام: القرآن، الأذان، الأذكار، ومواقيت الصلاة",
-  "version": "10.9.1"
+  "version": "10.9.2",
+  "version_code": 100902
 }

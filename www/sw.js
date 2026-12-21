@@ -1,6 +1,6 @@
 /* نور الإسلام — عامل الخدمة v36: عمل بدون إنترنت + إشعارات + قابلية التثبيت */
-const VER='noor-v38';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const VER='noor-v10.9.2-100902-r16';
+const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-192x192.png','./icon-512x512.png','./apple-touch-icon.png','./favicon-32x32.png','./icon-maskable-512.png','./favicon.ico','./version.json','./assets/audio/004017.mp3','./assets/img/nv-banner.webp','./assets/img/nv-mosque.webp','./assets/img/nv-dome.webp','./assets/audio/ayah_audio.mp3'];
 const API_HOSTS=['api.alquran.cloud','www.mp3quran.net','api.aladhan.com','api.quran.com'];
 const IMG_HOSTS=['upload.wikimedia.org','commons.wikimedia.org'];
 const AUDIO=['abdulbasit','alafasy','banna','fajr_abdulbasit','fajr_alafasy','fajr_makkah','husary','minshawi','mulla','mustafa','naqshbandi','refaat','shaisha','tauba_t1','tauba_t2','tauba_t3'].map(n=>'./audio/'+n+'.mp3');
@@ -20,7 +20,18 @@ self.addEventListener('install',e=>{
 
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{
-    for(const k of await caches.keys())if(k!==VER&&k!=='transformers-cache'&&k!=='noor-asr-lib')await caches.delete(k);
+    // 10.9.2: ننقل الملفات الصوتية المخزنة من الكاشات القديمة إلى الكاش الجديد قبل حذفها (لا تُفقد التلاوات/الأذان أوفلاين). localStorage لا يُمسّ.
+    const nc=await caches.open(VER);
+    for(const k of await caches.keys()){
+      if(k===VER||k==='noor-tafsir'||k==='transformers-cache'||k==='noor-asr-lib')continue;
+      if(/^noor-v/.test(k)){
+        try{const oc=await caches.open(k);
+          for(const rq of await oc.keys()){
+            if(/\.(mp3|wav|ogg|m4a|aac)(\?|$)/i.test(rq.url)&&!(await nc.match(rq))){const rs=await oc.match(rq);if(rs)await nc.put(rq,rs)}
+          }}catch{}
+      }
+      await caches.delete(k);
+    }
     await self.clients.claim();
   })())
 });
@@ -28,8 +39,19 @@ self.addEventListener('activate',e=>{
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
-  if(u.origin===location.origin&&/\/audio\/[^/]+\.mp3$/.test(u.pathname)){ // أصوات الأذان: من الكاش لتعمل بدون نت
-    e.respondWith((async()=>(await (await caches.open(VER)).match(u.href))||fetch(r))());return}
+  if(u.origin===location.origin&&/\/audio\/[^/]+\.mp3$/.test(u.pathname)){ // أصوات محلية: من الكاش مع دعم Range (ضروري لتشغيل <audio> وإلا يظهر خطأ)
+    e.respondWith((async()=>{
+      const c=await caches.open(VER);const hit=await c.match(u.href);
+      if(!hit)return fetch(r);
+      const rg=r.headers.get('range');
+      if(!rg)return hit;
+      const buf=await hit.arrayBuffer();const m=/bytes=(\d*)-(\d*)/.exec(rg)||[];
+      let st=m[1]?parseInt(m[1],10):0,en=m[2]?parseInt(m[2],10):buf.byteLength-1;
+      if(!m[1]&&m[2]){st=Math.max(0,buf.byteLength-parseInt(m[2],10));en=buf.byteLength-1}
+      en=Math.min(en,buf.byteLength-1);
+      if(st>en||st>=buf.byteLength)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+buf.byteLength}});
+      return new Response(buf.slice(st,en+1),{status:206,statusText:'Partial Content',headers:{'Content-Type':hit.headers.get('Content-Type')||'audio/mpeg','Accept-Ranges':'bytes','Content-Length':String(en-st+1),'Content-Range':'bytes '+st+'-'+en+'/'+buf.byteLength}});
+    })());return}
   if(r.headers.has('range')||/\.(mp3|wav|ogg|m4a|aac)(\?|$)/i.test(u.pathname)||r.destination==='audio'||r.destination==='video')return; // الصوت يُبثّ مباشرة ولا يُخزَّن
   if(u.origin===location.origin&&/\/version\.json$/.test(u.pathname)){
     // ملف الإصدار: الشبكة أولاً دائماً حتى يصل إشعار التحديث (لا يُقدَّم من الكاش القديم)

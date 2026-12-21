@@ -28,7 +28,7 @@ public class PlayerService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CH, "مشغل التلاوة", NotificationManager.IMPORTANCE_LOW));
+        if (android.os.Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CH, "مشغل التلاوة", NotificationManager.IMPORTANCE_LOW));
         session = new MediaSession(this, "noor");
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { js("play"); }
@@ -68,7 +68,8 @@ public class PlayerService extends Service {
                 .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
                 .build());
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        Notification n = new Notification.Builder(this, CH)
+        Notification.Builder nb = android.os.Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
+        Notification n = nb
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(title)
                 .setContentText(artist)

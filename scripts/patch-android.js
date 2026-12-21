@@ -64,7 +64,7 @@ fs.writeFileSync(mf, x);
 const vg = 'android/variables.gradle';
 if (fs.existsSync(vg)) {
   let v = fs.readFileSync(vg, 'utf8');
-  v = v.replace(/minSdkVersion = \d+/, 'minSdkVersion = 26');
+  v = v.replace(/minSdkVersion = \d+/, 'minSdkVersion = 23');
   fs.writeFileSync(vg, v);
 }
 
@@ -73,13 +73,13 @@ if (fs.existsSync(vg)) {
   const bg = 'android/app/build.gradle';
   let g = fs.readFileSync(bg, 'utf8');
   g = g
-    .replace(/versionCode\s+\d+/, 'versionCode 100901')
-    .replace(/versionName\s+"[^"]*"/, 'versionName "10.9.1"');
+    .replace(/versionCode\s+\d+/, 'versionCode 100902')
+    .replace(/versionName\s+"[^"]*"/, 'versionName "10.9.2"');
   fs.writeFileSync(bg, g);
-  if (!/versionName "10\.9\.1"/.test(g) || !/versionCode 100901/.test(g)) {
+  if (!/versionName "10\.9\.2"/.test(g) || !/versionCode 100902/.test(g)) {
     throw new Error('تعذّر ضبط رقم الإصدار في build.gradle');
   }
-  console.log('android version -> 10.9.1 (100901)');
+  console.log('android version -> 10.9.2 (100902)');
 }
 
 console.log('android patched');

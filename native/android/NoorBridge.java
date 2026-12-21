@@ -106,7 +106,7 @@ public class NoorBridge {
         Nat(NoorBridge b) { this.b = b; }
 
         @JavascriptInterface public void mediaUpdate(String title, String artist, boolean playing) {
-            try { b.ctx.startForegroundService(new Intent(b.ctx, PlayerService.class).putExtra("title", title).putExtra("artist", artist).putExtra("playing", playing)); }
+            try { ContextCompat.startForegroundService(b.ctx, new Intent(b.ctx, PlayerService.class).putExtra("title", title).putExtra("artist", artist).putExtra("playing", playing)); }
             catch (Exception e) { android.util.Log.w("noor", "player", e); }
         }
 
@@ -197,6 +197,15 @@ public class NoorBridge {
                     return true;
                 } catch (Exception ignored) {}
             }
+            try {
+                String br = (Build.MANUFACTURER == null ? "" : Build.MANUFACTURER).toLowerCase(java.util.Locale.ROOT);
+                if (br.contains("infinix") || br.contains("tecno") || br.contains("itel") || br.contains("transsion")) {
+                    for (String pk : new String[]{"com.transsion.phonemaster", "com.transsion.powerguard"}) {
+                        Intent li = b.ctx.getPackageManager().getLaunchIntentForPackage(pk);
+                        if (li != null) { li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); b.ctx.startActivity(li); return true; }
+                    }
+                }
+            } catch (Exception ignored) {}
             openAppSettings();
             return false;
         }
@@ -249,7 +258,7 @@ public class NoorBridge {
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(30000);
                 c.setInstanceFollowRedirects(true);
-                c.setRequestProperty("User-Agent", "NoorIslam/10.9.1");
+                c.setRequestProperty("User-Agent", "NoorIslam/10.9.2");
                 if (c.getResponseCode() / 100 != 2) throw new java.io.IOException("http " + c.getResponseCode());
                 long total = c.getContentLengthLong();
                 InputStream in = new java.io.BufferedInputStream(c.getInputStream(), 65536);

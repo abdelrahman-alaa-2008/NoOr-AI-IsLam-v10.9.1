@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to publish (e.g. v10.9.1)'
+        description: 'Release tag to publish (e.g. v10.9.2)'
         required: false
-        default: 'v10.9.1'
+        default: 'v10.9.2'
 
 permissions:
   contents: write
@@ -30,6 +30,7 @@ jobs:
       - run: npx cap add android
       - run: node scripts/patch-android.js
       - run: npx capacitor-assets generate --android
+      - run: node scripts/apply-icons.js
       - run: npx cap sync android
       - uses: actions/cache@v5
         with:
@@ -79,7 +80,7 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs Noor-Islam-Android.apk | tee verify.txt
           "$BUILD_TOOLS/aapt" dump badging Noor-Islam-Android.apk | head -1 | tee badging.txt
           grep -q "name='com.noor.islam'" badging.txt
-          TAG_REF="${GITHUB_REF_NAME:-${inputs.release_tag:-v10.9.1}}"
+          TAG_REF="${GITHUB_REF_NAME:-${inputs.release_tag:-v10.9.2}}"
           TAG_VER="${TAG_REF#v}"
           if [[ "$TAG_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             IFS='.' read -r MAJ MIN PAT <<< "$TAG_VER"
@@ -87,8 +88,8 @@ jobs:
             grep -q "versionName='${TAG_VER}'" badging.txt
             grep -q "versionCode='${EXPECTED_CODE}'" badging.txt
           else
-            grep -q "versionCode='100901'" badging.txt
-            grep -q "versionName='10.9.1'" badging.txt
+            grep -q "versionCode='100902'" badging.txt
+            grep -q "versionName='10.9.2'" badging.txt
           fi
           grep -q "certificate SHA-256" verify.txt
           echo "### APK" >> "$GITHUB_STEP_SUMMARY"
@@ -166,7 +167,7 @@ jobs:
           name: windows-dist
           path: dist/*.exe
 
-  # 10.9.1: نشر الأندرويد (APK) فور نجاحه — لا ينتظر iOS ولا Windows، فلا يتعطل الإصدار لو تأخر أحدهما أو علق.
+  # 10.9.2: نشر الأندرويد (APK) فور نجاحه — لا ينتظر iOS ولا Windows، فلا يتعطل الإصدار لو تأخر أحدهما أو علق.
   release:
     if: ${{ !cancelled() && needs.android.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
     needs: [android]
@@ -183,7 +184,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.1') }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.2') }}
         run: |
           if gh release view "$RELEASE_TAG" -R "$REPO" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" out/* -R "$REPO" --clobber
@@ -216,7 +217,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.1') }}
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || (inputs.release_tag || 'v10.9.2') }}
         run: |
           if ls out/* >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" out/* -R "$REPO" --clobber

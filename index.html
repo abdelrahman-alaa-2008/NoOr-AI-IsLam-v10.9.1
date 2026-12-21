@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نور الإسلام • v10.9.1 — التحميل الرسمي</title>
+  <title>نور الإسلام • v10.9.2 — التحميل الرسمي</title>
 
-  <link id="dynamicFavicon" rel="icon" href="icon-192.png?v=10.9.1" />
-  <link id="dynamicShortcutIcon" rel="shortcut icon" href="icon-192.png?v=10.9.1" />
-  <link id="dynamicAppleIcon" rel="apple-touch-icon" href="icon-192.png?v=10.9.1" />
+  <link id="dynamicFavicon" rel="icon" href="icon-192.png?v=10.9.2" />
+  <link id="dynamicShortcutIcon" rel="shortcut icon" href="icon-192.png?v=10.9.2" />
+  <link id="dynamicAppleIcon" rel="apple-touch-icon" href="apple-touch-icon.png?v=10.9.2" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -689,7 +689,7 @@
       }
     }
 
-    /* 10.9.1: قسم «جرّب التطبيق قبل التحميل» */
+    /* 10.9.2: قسم «جرّب التطبيق قبل التحميل» */
     .try-card { background: linear-gradient(165deg, rgba(13,26,34,.95), rgba(7,15,20,.95)); border: 1px solid var(--border-gold); border-radius: var(--radius-xl); padding: 24px 18px; margin-bottom: 24px; text-align: center; }
     .try-card h2 { color: var(--gold-bright); font-size: 1.25rem; margin-bottom: 6px; }
     .try-card p { color: var(--text-muted); font-size: .92rem; margin-bottom: 14px; line-height: 1.7; }
@@ -700,18 +700,42 @@
     .phone-frame iframe { width: 100%; height: 100%; border: 0; display: block; background: #050b0e; }
     .phone-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: var(--text-muted); font-size: .9rem; padding: 20px; }
     .try-note { margin-top: 12px; font-size: .8rem; color: var(--text-muted); }
-  </style>
+  
+  /* 10.9.2: بانر التجربة قبل التنزيل + أزرار التنزيل المباشر */
+  .nv-promo{margin:14px 0 18px;padding:22px 18px;border-radius:24px;text-align:center;border:1.5px solid #d4af37;background:radial-gradient(120% 140% at 50% 0%,#0f4a33,#052216);box-shadow:0 18px 40px -22px #000,0 0 0 4px rgba(5,34,22,.9) inset,0 0 0 5px rgba(212,175,55,.3) inset}
+  .nv-promo h2{margin:0 0 6px;font-size:clamp(1.3rem,5vw,1.9rem);color:#f0d27a;line-height:1.5}
+  .nv-promo p{margin:0 0 14px;color:#cfe3d8;font-size:.95rem}
+  .nv-promo .big{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:min(100%,320px);padding:15px 26px;border-radius:16px;font-size:1.15rem;font-weight:800;color:#1d1503;text-decoration:none;background:linear-gradient(135deg,#f3d27d,#b98a2f);box-shadow:0 14px 30px -14px #d4af37;animation:nvPulse 2.4s ease-in-out infinite}
+  @keyframes nvPulse{50%{transform:scale(1.03)}}
+  .nv-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+  .nv-quick a{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 10px;border-radius:14px;border:1px solid rgba(212,175,55,.5);background:rgba(5,34,22,.85);color:#f0d27a;font-weight:700;text-decoration:none;font-size:.92rem}
+  .nv-quick a[aria-disabled="true"]{opacity:.55;pointer-events:none}
+  .nv-quick small{display:block;font-weight:600;font-size:.7rem;color:#9db8aa}
+</style>
 </head>
 <body>
   <div class="islamic-pattern" aria-hidden="true"></div>
   <canvas id="particles-canvas" aria-hidden="true"></canvas>
 
   <div class="container">
+    <section class="nv-promo" id="nvPromo" aria-label="جرّب الموقع قبل التنزيل">
+      <h2>ادخل جرّب الموقع الآن قبل تنزيله</h2>
+      <p>جرّب النسخة السحابية فوراً بدون تثبيت، ثم حمّل النسخة المناسبة لجهازك.</p>
+      <a class="big" id="nvTryWeb" href="https://abdelrahman-alaa-2008.github.io/NoOr-AI-IsLam-v10.8.7/" target="_blank" rel="noopener">🌐 ادخل الموقع وجرّبه الآن</a>
+      <div class="nv-quick" aria-label="روابط التنزيل المباشرة">
+        <a id="nvApk" href="#downloadsGrid">🤖 أندرويد — APK مباشر</a>
+        <a id="nvPlay" href="#" aria-disabled="true">▶ Google Play<small>قريباً</small></a>
+        <a id="nvIos" href="#downloadsGrid">🍎 iOS — App Store<small id="nvIosNote"></small></a>
+        <a id="nvWin" href="#downloadsGrid">🖥 ويندوز — EXE</a>
+        <a id="nvWeb" href="www/index.html" target="_blank" rel="noopener">🌐 تطبيق الويب</a>
+      </div>
+    </section>
+
     <header class="topbar">
       <div class="brand-pill">
         <span class="status-dot" aria-hidden="true"></span>
         <span>نور الإسلام</span>
-        <span class="version-tag">• v10.9.1</span>
+        <span class="version-tag">• v10.9.2</span>
       </div>
 
       <div class="nav-actions">
@@ -733,7 +757,7 @@
       <div class="logo-wrapper">
         <div class="logo-halo" aria-hidden="true"></div>
         <img
-          src="icon-192.png?v=10.9.1"
+          src="icon-192.png?v=10.9.2"
           alt="شعار نور الإسلام"
           class="logo-img app-icon-target"
           id="mainLogo"
@@ -741,12 +765,12 @@
       </div>
 
       <div class="badge-version">
-        <span>الإصدار الرسمي v10.9.1</span>
+        <span>الإصدار الرسمي v10.9.2</span>
       </div>
 
       <h1 class="hero-title">نور الإسلام</h1>
       <p class="hero-subtitle">
-        نسخ الإصدار الرسمي v10.9.1 لأندرويد وiOS وويندوز متاحة للتحميل الفوري المباشر، أو اضغط على زر النسخ لحفظ رابط التحميل أو الإرشادات لمعرفة خطوات التشغيل.
+        نسخ الإصدار الرسمي v10.9.2 لأندرويد وiOS وويندوز متاحة للتحميل الفوري المباشر، أو اضغط على زر النسخ لحفظ رابط التحميل أو الإرشادات لمعرفة خطوات التشغيل.
       </p>
 
       <p style="text-align:center;margin:0 0 14px"><a href="https://abdelrahman-alaa-2008.github.io/NoOr-AI-IsLam-v10.8.7/" id="previewSiteHero" target="_blank" rel="noopener" class="nav-link-btn" style="display:inline-block;padding:10px 18px;border-color:var(--gold);color:var(--gold);font-weight:800">🌐 جرّب الموقع الآن قبل التنزيل ↗</a></p>
@@ -760,10 +784,10 @@
 
     <section class="try-card" id="tryApp" aria-label="جرّب التطبيق قبل التحميل">
       <h2>🧪 جرّب التطبيق أولاً ثم قرّر</h2>
-      <p>استعرض نسخة الويب من نور الإسلام v10.9.1 مباشرةً من هنا: المصحف، الإذاعات، التسميع الذكي، الأذكار… فإذا أعجبك حمّل النسخة المناسبة لجهازك بالأسفل.</p>
+      <p>استعرض نسخة الويب من نور الإسلام v10.9.2 مباشرةً من هنا: المصحف، الإذاعات، التسميع الذكي، الأذكار… فإذا أعجبك حمّل النسخة المناسبة لجهازك بالأسفل.</p>
       <div class="try-actions">
         <button type="button" class="try-btn primary" id="tryStartBtn">▶ ابدأ التجربة</button>
-        <a class="try-btn" id="tryOpenFull" href="www/index.html?v=10.9.1" target="_blank" rel="noopener">↗ افتح التطبيق كاملاً</a>
+        <a class="try-btn" id="tryOpenFull" href="www/index.html?v=10.9.2" target="_blank" rel="noopener">↗ افتح التطبيق كاملاً</a>
         <a class="try-btn" href="#downloadsGrid">⬇ انتقل للتحميل</a>
       </div>
       <div class="phone-frame" id="phoneFrame">
@@ -779,12 +803,12 @@
           <div class="card-top">
             <span class="card-badge">نسخة الهواتف</span>
             <div class="platform-title-wrap">
-              <img src="icon-192.png?v=10.9.1" alt="أيقونة أندرويد" class="mini-icon app-icon-target" />
+              <img src="icon-192.png?v=10.9.2" alt="أيقونة أندرويد" class="mini-icon app-icon-target" />
               <h2 class="platform-name">أندرويد <span class="en-sub">(Android)</span></h2>
             </div>
           </div>
           <p class="card-desc">
-            نسخة التطبيق المخصصة لهواتف وأجهزة أندرويد للإصدار v10.9.1 للتحميل والتجربة المباشرة.
+            نسخة التطبيق المخصصة لهواتف وأجهزة أندرويد للإصدار v10.9.2 للتحميل والتجربة المباشرة.
           </p>
         </div>
         <div>
@@ -802,12 +826,12 @@
           <div class="card-top">
             <span class="card-badge">نسخة الهواتف</span>
             <div class="platform-title-wrap">
-              <img src="icon-192.png?v=10.9.1" alt="أيقونة iOS" class="mini-icon app-icon-target" />
+              <img src="icon-192.png?v=10.9.2" alt="أيقونة iOS" class="mini-icon app-icon-target" />
               <h2 class="platform-name">آيفون <span class="en-sub">(iOS)</span></h2>
             </div>
           </div>
           <p class="card-desc">
-            حزمة التطبيق لأجهزة iOS للإصدار v10.9.1 للتحميل المباشر والتجربة أو التوقيع حسب بيئة الاختبار.
+            حزمة التطبيق لأجهزة iOS للإصدار v10.9.2 للتحميل المباشر والتجربة أو التوقيع حسب بيئة الاختبار.
           </p>
         </div>
         <div>
@@ -825,12 +849,12 @@
           <div class="card-top">
             <span class="card-badge">سطح المكتب</span>
             <div class="platform-title-wrap">
-              <img src="icon-192.png?v=10.9.1" alt="أيقونة ويندوز" class="mini-icon app-icon-target" />
+              <img src="icon-192.png?v=10.9.2" alt="أيقونة ويندوز" class="mini-icon app-icon-target" />
               <h2 class="platform-name">ويندوز <span class="en-sub">(Windows)</span></h2>
             </div>
           </div>
           <p class="card-desc">
-            نسخة سطح المكتب المخصصة لنظام ويندوز للإصدار v10.9.1 للتحميل والتثبيت المباشر.
+            نسخة سطح المكتب المخصصة لنظام ويندوز للإصدار v10.9.2 للتحميل والتثبيت المباشر.
           </p>
         </div>
         <div>
@@ -846,7 +870,7 @@
     <section class="info-panel" id="setupGuide">
       <h2>إرشادات سريعة للتحميل والتشغيل</h2>
       <p>
-        عند الضغط على «تحميل الآن» يبدأ الانتقال المباشر لتحميل ملف الإصدار v10.9.1 للمنصة المختارة دون عرض روابط مكشوفة في الصفحة، ويمكنك استخدام زر «نسخ» لنسخ رابط التحميل في الحافظة وقت الحاجة.
+        عند الضغط على «تحميل الآن» يبدأ الانتقال المباشر لتحميل ملف الإصدار v10.9.2 للمنصة المختارة دون عرض روابط مكشوفة في الصفحة، ويمكنك استخدام زر «نسخ» لنسخ رابط التحميل في الحافظة وقت الحاجة.
       </p>
     </section>
   </div>
@@ -868,18 +892,18 @@
 
   <script>
     const DOWNLOAD_LINKS = {
-      android: "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.8.7/releases/download/v10.9.1/Noor-Islam-Android.apk",
-      ios: "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.8.7/releases/download/v10.9.1/Noor-Islam-iOS-unsigned.ipa",
-      windows: "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.8.7/releases/download/v10.9.1/Noor.Islam.10.9.1.exe"
+      android: "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.8.7/releases/download/v10.9.2/Noor-Islam-Android.apk",
+      ios: "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.8.7/releases/download/v10.9.2/Noor-Islam-iOS-unsigned.ipa",
+      windows: "https://github.com/abdelrahman-alaa-2008/NoOr-AI-IsLam-v10.8.7/releases/download/v10.9.2/Noor.Islam.10.9.2.exe"
     };
 
     const ICON_CANDIDATES = [
-      "icon-192.png?v=10.9.1",
-      "./icon-192.png?v=10.9.1",
-      "public/icon-192.png?v=10.9.1",
-      "www/icon-192.png?v=10.9.1",
-      "assets/icon-192.png?v=10.9.1",
-      "icons/icon-192.png?v=10.9.1"
+      "icon-192.png?v=10.9.2",
+      "./icon-192.png?v=10.9.2",
+      "public/icon-192.png?v=10.9.2",
+      "www/icon-192.png?v=10.9.2",
+      "assets/icon-192.png?v=10.9.2",
+      "icons/icon-192.png?v=10.9.2"
     ];
 
     function applyIconSource(src) {
@@ -924,7 +948,7 @@
       ios: {
         title: "إرشادات نسخة آيفون (iOS)",
         steps: [
-          "اضغط على زر «تحميل الآن» لتنزيل حزمة IPA الخاصة بالإصدار v10.9.1.",
+          "اضغط على زر «تحميل الآن» لتنزيل حزمة IPA الخاصة بالإصدار v10.9.2.",
           "هذه الحزمة غير موقّعة للتوزيع المباشر، ويمكن استخدامها للتجربة أو التوقيع عبر أدوات الاختبار المعتمدة.",
           "بعد التثبيت على الجهاز، فعّل الوثوق بالشهادة من الإعدادات إن لزم الأمر."
         ]
@@ -932,7 +956,7 @@
       windows: {
         title: "إرشادات نسخة ويندوز (Windows)",
         steps: [
-          "اضغط على زر «تحميل الآن» لتنزيل ملف تشغيل نسخة ويندوز للإصدار v10.9.1.",
+          "اضغط على زر «تحميل الآن» لتنزيل ملف تشغيل نسخة ويندوز للإصدار v10.9.2.",
           "بعد اكتمال التنزيل، شغّل الملف واختر «تشغيل على أي حال» (Run anyway) إذا ظهرت نافذة حماية SmartScreen.",
           "اتبع خطوات التشغيل أو التثبيت حتى يفتح التطبيق بشكل طبيعي."
         ]
@@ -1172,7 +1196,7 @@
 
     renderParticles();
 
-    /* 10.9.1: معاينة التطبيق (تحميل كسول عند الطلب فقط — لا تأثير على سرعة صفحة التحميل أو روابط التنزيل) */
+    /* 10.9.2: معاينة التطبيق (تحميل كسول عند الطلب فقط — لا تأثير على سرعة صفحة التحميل أو روابط التنزيل) */
     (function () {
       const btn = document.getElementById("tryStartBtn");
       const frame = document.getElementById("phoneFrame");
@@ -1195,12 +1219,12 @@
           btn.textContent = "✔ التجربة تعمل";
         });
         setTimeout(function () { if (!loaded && note) { note.hidden = false; btn.textContent = "▶ إعادة المحاولة"; btn.disabled = false; started = false; ifr.remove(); } }, 20000);
-        ifr.src = "www/index.html?preview=1&v=10.9.1";
+        ifr.src = "www/index.html?preview=1&v=10.9.2";
         frame.appendChild(ifr);
       });
     })();
 
-    /* 10.9.1: زر تحديث الصفحة — يمسح الكاش العالق ويعيد التحميل (لا يمسّ روابط التحميل ولا سرعتها) */
+    /* 10.9.2: زر تحديث الصفحة — يمسح الكاش العالق ويعيد التحميل (لا يمسّ روابط التحميل ولا سرعتها) */
     (function () {
       const b = document.getElementById("refreshSiteBtn");
       if (!b) return;
@@ -1225,6 +1249,18 @@
         u.hash = "";
         location.replace(u.toString());
       });
+    })();
+  </script>
+
+  <script>
+    /* 10.9.2: روابط المتاجر — ضع الرابط الرسمي هنا فيتفعّل الزر تلقائياً */
+    const STORE_LINKS = { googlePlay: "", appStore: "" };
+    (function () {
+      const set = (id, href) => { const el = document.getElementById(id); if (el && href) { el.href = href; el.removeAttribute("aria-disabled"); } };
+      set("nvApk", DOWNLOAD_LINKS.android);
+      set("nvWin", DOWNLOAD_LINKS.windows);
+      if (STORE_LINKS.googlePlay) { set("nvPlay", STORE_LINKS.googlePlay); const s = document.querySelector("#nvPlay small"); if (s) s.remove(); }
+      if (STORE_LINKS.appStore) set("nvIos", STORE_LINKS.appStore); else { set("nvIos", DOWNLOAD_LINKS.ios); const n = document.getElementById("nvIosNote"); if (n) n.textContent = "حزمة IPA حتى يُنشر على App Store"; }
     })();
   </script>
 </body>

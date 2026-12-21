@@ -20,6 +20,7 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     private void handle(Context c, Intent intent) {
         String kind = intent.getStringExtra("kind");
+        if ("watchdog".equals(kind)) { Scheduler.rescheduleAll(c); return; }
         String name = intent.getStringExtra("name");
         String sound = intent.getStringExtra("sound");
         if ("pre".equals(kind)) {
@@ -29,7 +30,9 @@ public class AlarmReceiver extends BroadcastReceiver {
             if (AudioService.adhanPlaying) return;
             if (said != null) {
                 sound = said.getName().replace(".mp3", "");
-            } else if (sound == null || sound.isEmpty()) {
+            } else if (new java.io.File(c.getFilesDir(), "pre_custom.mp3").exists()) {
+                sound = "pre_custom";   // يُقرأ وقت التنبيه لا وقت الجدولة
+            } else if (sound == null || sound.isEmpty() || "pre_custom".equals(sound)) {
                 // لا توجد مقدمة صوتية: استخدم الصوت الممرر من المجدول (قد يكون pre_custom) أو النغمة المدمجة
                 if (c.getResources().getIdentifier("pre_reminder", "raw", c.getPackageName()) != 0) sound = "pre_reminder";
                 else return;
@@ -38,6 +41,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         if ("salawat".equals(kind)) {
             Scheduler.scheduleSalawat(c);          // الدورة التالية
+            sound = Scheduler.salSound(c);
             if (AudioService.adhanPlaying) return;  // لا نقاطع الأذان
         }
         Intent s = new Intent(c, AudioService.class);

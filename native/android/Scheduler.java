@@ -131,6 +131,7 @@ final class Scheduler {
         if (changed) ed.remove("sal_anchor");          // تغيير المدة أو التفعيل يبدأ العدّ من الآن
         ed.apply();
         scheduleSalawat(c);
+        scheduleWatchdog(c);
     }
 
     static void testAdhan(Context c, String voice) { try { testAdhan0(c, voice); } catch (Throwable e) { android.util.Log.w("noor", "testAdhan", e); } }
@@ -152,5 +153,12 @@ final class Scheduler {
         SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         scheduleAdhan(c, sp.getString("adhan_json", "[]"));
         scheduleSalawat(c);
+        scheduleWatchdog(c);
+    }
+
+    /** حارس يعيد ملء الجدول كل ٦ ساعات لو انقطعت سلسلة التنبيهات. */
+    static void scheduleWatchdog(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 6 * 3600000L, pi(c, 999001, "watchdog", "", ""));
     }
 }
